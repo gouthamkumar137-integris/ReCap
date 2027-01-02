@@ -6,20 +6,23 @@
 
 ## Project status
 
-**Milestone 1 — Project foundation** is implemented.
+**Milestone 3 — Core working product** is implemented on top of the Milestone 1 project setup and Milestone 2 UI foundation.
 
-The repository currently contains a buildable Chrome extension shell:
+The repository currently contains a working local-first extension core:
 
-- React + Vite project written in JavaScript.
-- Separate `popup.html` and `dashboard.html` entry points.
-- Content script bundled separately as a standalone IIFE.
-- Manifest V3 manifest with narrow permissions.
-- Vitest test setup with foundation tests.
-- Placeholder popup and dashboard shells.
+- React + Vite project written in JavaScript, with the supplied ReCap branding preserved.
+- **Conversation capture:** the popup sends a message to the content script on the active ChatGPT tab. The content script extracts visible user and assistant messages from the DOM only (no private ChatGPT APIs), handles missing conversations, duplicates, empty nodes, and unsupported page layouts, and returns an honest error when extraction fails.
+- **Checkpoint drafts:** captured conversations become structured local drafts with a title, summary, requirements, constraints, decisions, completed tasks, pending tasks, and unresolved questions. Drafts are generated with deterministic keyword/line heuristics and are clearly marked for user review; they are not AI summarization.
+- **Local persistence:** projects, checkpoints, and the pending captured draft are stored with `chrome.storage.local`. Users can create and delete projects, review drafts, create checkpoints manually, view, edit, and delete checkpoints, and see storage errors and empty states.
+- **Continuation prompts:** saved checkpoints generate a copy-ready prompt containing project context and only the populated sections (summary, requirements, constraints, decisions, completed tasks, pending tasks, unresolved questions).
+- **Dashboard integration:** hash-based navigation for **Overview**, **Projects**, **Checkpoints**, **Compare**, and **Settings / Privacy**, with live workspace counts, recent checkpoints, editing, deletion controls, and a privacy/clear-data section.
+- Separate `popup.html` and `dashboard.html` entry points; content script bundled separately as a standalone IIFE.
+- Manifest V3 manifest with the same minimal permissions (`storage` only) and ChatGPT host permissions.
+- Vitest tests covering DOM extraction, checkpoint generation, local storage operations, continuation prompts, capture flow, manifest/build configuration, navigation, and UI rendering.
 
-**Not implemented yet:** conversation capture, checkpoint generation, Chrome storage, project memory, continuation prompts, checkpoint comparison, editing, deletion, and search. The popup has no working product actions yet, and the content script does not read page content. There is no background service worker and no backend.
+**Not implemented yet:** semantic AI summarization, checkpoint comparison (**Compare** is still a placeholder), search, encryption at rest, cloud sync, backend services, analytics, and external AI APIs. There is no background service worker.
 
-Milestone 1 verification: `npm test` and `npm run build` pass. A manual Chrome load smoke test is still pending; see [Loading the extension in Chrome](#loading-the-extension-in-chrome).
+Current verification: `npm test` and `npm run build` pass. The capture → review → save → prompt → edit → clear-data workflow was exercised through the Vite browser preview with mocked Chrome APIs and Chrome local storage. The unpacked build has **not** been loaded or tested on live ChatGPT in real Chrome from this environment yet; see [Loading the extension in Chrome](#loading-the-extension-in-chrome).
 
 ## Problem
 
@@ -55,18 +58,18 @@ The initial workflow:
 6. When starting a new conversation, the user generates a continuation prompt.
 7. The user pastes the prompt into a new AI conversation and continues working.
 
-## Planned capabilities
+## Capabilities
 
-| Capability           | Purpose                                             |
-| -------------------- | --------------------------------------------------- |
-| Conversation capture | Capture relevant AI conversation messages           |
-| Smart checkpoints    | Preserve important context in structured form       |
-| Project memory       | Organize information by ongoing projects            |
-| Decision history     | Preserve important technical and personal decisions |
-| Progress tracking    | Remember completed and pending tasks                |
-| Context comparison   | Identify changes between checkpoints                |
-| Continuation prompts | Reconstruct context for new conversations           |
-| Memory management    | Edit, search and delete saved information           |
+| Capability           | Purpose                                             | Status |
+| -------------------- | --------------------------------------------------- | ------ |
+| Conversation capture | Capture relevant AI conversation messages           | Implemented via DOM extraction on explicit capture |
+| Smart checkpoints    | Preserve important context in structured form       | Implemented as deterministic local drafts for review (not AI summarization) |
+| Project memory       | Organize information by ongoing projects            | Implemented with local projects and checkpoints |
+| Decision history     | Preserve important technical and personal decisions | Implemented as editable checkpoint sections |
+| Progress tracking    | Remember completed and pending tasks                | Implemented as editable checkpoint sections |
+| Context comparison   | Identify changes between checkpoints                | Planned — Compare section is a placeholder |
+| Continuation prompts | Reconstruct context for new conversations           | Implemented with preview and copy actions |
+| Memory management    | Edit, search and delete saved information           | Editing/deleting implemented; search planned |
 
 ## Product features
 
@@ -97,8 +100,8 @@ Actual stack for this repository:
 | UI | React 19 + Vite 8 |
 | Language | JavaScript (JSX for React components) |
 | Styling | Plain CSS with shared design tokens |
-| Planned storage | Chrome Storage API (`storage` permission is declared; not used yet) |
-| Planned AI processing | Local structured drafts plus optional extraction through the current ChatGPT conversation; no paid external API or API keys |
+| Storage | `chrome.storage.local` (browser profile only; not encrypted at rest) |
+| Checkpoint generation | Deterministic local keyword/line heuristics; no paid external API, API keys, or external AI service |
 | Testing | Vitest |
 | Backend | None |
 
@@ -129,7 +132,7 @@ The production build is written to `dist/`.
 | `npm run build` | Build the popup and dashboard pages, then bundle the content script into `dist/` |
 | `npm test` | Run the Vitest suite once |
 | `npm run test:watch` | Run Vitest in watch mode |
-| `npm run dev` | Serve the page shells in a normal browser for UI work; this does **not** load the extension |
+| `npm run dev` | Serve the pages in a normal browser for UI work; Chrome extension APIs are unavailable there, so storage/capture show honest errors or require mocked APIs for preview |
 
 ## Loading the extension in Chrome
 
@@ -139,34 +142,72 @@ The generated `dist/` directory is the unpacked Chrome extension.
 2. Open `chrome://extensions` in Chrome.
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the `dist/` folder — not the repository root.
-5. Click the **ReCap** toolbar icon to open `popup.html`.
-6. Find the extension ID on `chrome://extensions` and open `chrome-extension://<extension-id>/dashboard.html` in a new tab to view the dashboard shell.
+5. Open a conversation on `https://chatgpt.com/` (or `https://chat.openai.com/`) and wait for the page to finish loading.
+6. Click the **ReCap** toolbar icon to open the popup.
+7. Click **Capture Conversation**. ReCap reads the visible user and assistant messages, stores a local draft, and opens the dashboard on **Checkpoints** for review.
+8. Review and edit the draft, choose or create a project, and click **Save checkpoint to project**. The draft is staged locally until it is saved or discarded.
+9. In **Checkpoints**, open a saved checkpoint to generate, preview, and copy its continuation prompt. Use **Edit** or **Delete** to manage it.
+10. Create projects in **Projects**, inspect privacy details and use **Clear all local data** in **Settings / Privacy**.
 
-Expected Milestone 1 result: the popup and dashboard show their placeholder shells. Capture, storage, navigation, and memory features are not part of this milestone.
+Expected result: the complete capture → review → save → continue workflow works locally in the browser. No network requests are made, and data stays in `chrome.storage.local` for this Chrome profile. If the ChatGPT page layout is unsupported or the content script is unavailable, the popup displays a specific error instead of saving junk data.
+
+Manual Chrome verification status: **pending** in this environment (no Chrome/Chromium runtime available here).
 
 ## Project structure
 
 ```text
 .
 ├── public/
-│   ├── icons/                  # Extension icons (16, 32, 48, 128 px)
+│   ├── branding/
+│   │   └── recap-logo.png      # Supplied ReCap logo sheet, copied unchanged
+│   ├── icons/                  # Extension icons cropped from the supplied logo (16, 32, 48, 128 px)
 │   └── manifest.json           # Manifest V3 source, copied to dist/
 ├── src/
 │   ├── content/
-│   │   └── index.js            # Content script entry (no capture yet)
+│   │   ├── extract.js          # DOM-only visible message extraction and errors
+│   │   └── index.js            # Content script entry and capture message listener
 │   ├── dashboard/
-│   │   ├── Dashboard.jsx       # Placeholder dashboard shell
+│   │   ├── components/
+│   │   │   ├── CheckpointForm.jsx
+│   │   │   ├── DashboardIcon.jsx
+│   │   │   └── EmptyState.jsx
+│   │   ├── hooks/
+│   │   │   └── useWorkspace.js # Loads local projects/checkpoints and exposes actions
+│   │   ├── views/
+│   │   │   ├── CheckpointsView.jsx
+│   │   │   ├── CompareView.jsx
+│   │   │   ├── OverviewView.jsx
+│   │   │   ├── ProjectsView.jsx
+│   │   │   └── SettingsView.jsx
+│   │   ├── Dashboard.jsx       # Dashboard shell and hash navigation listener
 │   │   ├── dashboard.css
-│   │   └── main.jsx
+│   │   ├── main.jsx
+│   │   └── navigation.js       # Section metadata and hash helpers
+│   ├── lib/
+│   │   ├── capture-flow.js     # Popup -> ChatGPT tab capture -> draft staging
+│   │   ├── checkpoint.js       # Deterministic draft generation and list helpers
+│   │   ├── continuation-prompt.js # Continuation prompt builder
+│   │   ├── extension.js        # chrome.tabs helper for opening the dashboard
+│   │   ├── format.js           # Date/count/text formatting helpers
+│   │   ├── messages.js         # Chrome message type and dashboard hash constants
+│   │   └── storage.js          # chrome.storage.local workspace, CRUD, draft staging
 │   ├── popup/
-│   │   ├── Popup.jsx           # Placeholder popup shell
+│   │   ├── Popup.jsx           # Capture action and dashboard launcher
 │   │   ├── popup.css
 │   │   └── main.jsx
 │   └── styles/
-│       └── base.css            # Shared reset and design tokens
+│       └── base.css            # Shared reset, dark theme tokens, and button styles
 ├── tests/
-│   ├── build-config.test.js    # Entry points and content-script build checks
-│   └── manifest.test.js        # Permissions, hosts and asset checks
+│   ├── build-config.test.js        # Entry points and content-script build checks
+│   ├── capture-flow.test.js        # Popup capture messaging and draft staging
+│   ├── checkpoint.test.js          # Deterministic draft generation and helpers
+│   ├── continuation-prompt.test.js # Prompt content and empty-section omission
+│   ├── dashboard-navigation.test.js # Section metadata and hash routing helpers
+│   ├── extension-navigation.test.js # Popup-to-dashboard tab opening helper
+│   ├── extraction.test.js          # DOM extraction, duplicates, and errors
+│   ├── manifest.test.js            # Permissions, hosts, and asset checks
+│   ├── storage.test.js             # Projects, checkpoints, drafts, clear, errors
+│   └── ui-foundation.test.jsx      # Server-rendered popup and dashboard checks
 ├── dashboard.html              # Dashboard page entry
 ├── popup.html                  # Popup page entry
 ├── vite.config.js              # React multi-page build
@@ -175,12 +216,21 @@ Expected Milestone 1 result: the popup and dashboard show their placeholder shel
 └── package.json
 ```
 
+## Branding and interface
+
+- The supplied ReCap logo sheet is stored unchanged at `public/branding/recap-logo.png` and displayed in the popup and dashboard sidebar at its original aspect ratio.
+- The extension icons in `public/icons/` are scaled crops of the supplied icon mark. No logo element was redrawn, recoloured, or redesigned.
+- The interface follows the supplied dark navy, white, teal, and blue-violet identity using plain CSS. It uses no external fonts, icon libraries, animations, or decorative gradients.
+- Dashboard navigation uses hash URLs (`#/overview`, `#/projects`, `#/checkpoints`, `#/compare`, `#/settings`) so the selected section survives a refresh and works with the browser's Back and Forward buttons.
+- Public assets are referenced from the extension root (for example `/branding/recap-logo.png`), which resolves correctly inside `chrome-extension://<id>/` pages.
+- Captured drafts open the dashboard on `#/checkpoints`, keep the visual language of the existing UI, and clearly label drafts as local heuristic output requiring review.
+
 ## How the build works
 
 The build has two stages, run in order by `npm run build`:
 
-1. **Pages:** Vite builds `popup.html` and `dashboard.html` with React, empties `dist/`, and copies `public/` (including `manifest.json` and icons).
-2. **Content script:** A second Vite build uses `vite.content.config.js` to bundle `src/content/index.js` as a single IIFE named `content-script.js`. It does not empty `dist/` and does not copy `public/` again.
+1. **Pages:** Vite builds `popup.html` and `dashboard.html` with React, empties `dist/`, and copies `public/` (including `manifest.json`, branding, and icons).
+2. **Content script:** A second Vite build uses `vite.content.config.js` to bundle `src/content/index.js` (including DOM extraction and the capture message listener) as a single IIFE named `content-script.js`. It does not empty `dist/` and does not copy `public/` again.
 
 Content scripts cannot load ES-module chunks from the extension, so the content script is deliberately kept separate from the React bundle. No CRXJS plugin is required.
 
@@ -203,21 +253,22 @@ dist/
 `public/manifest.json` declares:
 
 - **Manifest V3** with extension name **ReCap**.
-- **`storage` permission only** for Chrome APIs.
+- **`storage` permission only** for Chrome APIs, used for `chrome.storage.local`.
 - **Host permissions** limited to `https://chatgpt.com/*` and `https://chat.openai.com/*`.
 - **One content script**, `content-script.js`, injected on those same ChatGPT origins at `document_idle`.
 - **No background service worker**, no `<all_urls>` access, no `tabs` or `scripting` permission.
+- The popup uses `chrome.tabs.query` for the active tab and `chrome.tabs.sendMessage` to reach the injected content script; host permissions cover the ChatGPT origin, so no `tabs` permission is needed. The content script reads visible DOM messages only after an explicit capture message.
 
 ## Roadmap
 
 | Milestone | Task | Deliverable | Status |
 | --- | --- | --- | --- |
 | M1 | Project setup | GitHub repository + development environment | Done |
-| M2 | Extension foundation | Working Chrome extension + navigation | Planned |
-| M3 | Conversation capture | Extract messages from supported ChatGPT conversations | Planned |
-| M4 | Smart checkpoints | Generate and validate structured checkpoints | Planned |
-| M5 | Local memory | Save, organize, edit and delete checkpoints | Planned |
-| M6 | Context continuation | Generate prompts to resume previous conversations | Planned |
+| M2 | Extension foundation | Working Chrome extension + navigation | Done |
+| M3 | Core working product | DOM capture, deterministic checkpoint drafts, local projects/checkpoints CRUD, continuation prompts, integrated UI | Done |
+| M4 | Smart checkpoints | Improved checkpoint generation and validation | Planned |
+| M5 | Local memory UX | Search and further project/checkpoint organization | Planned |
+| M6 | Context continuation | Prompt customization and enhanced continuation workflow | Planned |
 | M7 | Checkpoint comparison | Identify changes between previous and current project states | Planned |
 | M8 | Testing and CI | Meaningful automated tests + GitHub Actions | Planned |
 | M9 | Documentation and submission | README + screenshots + demonstration video + installation instructions | Planned |
@@ -233,6 +284,8 @@ dist/
 
 ## Privacy
 
-ReCap is designed to be local-first. The Milestone 1 build makes no network requests, contains no analytics, and does not read or store conversation data. The content script only declares a harmless version marker in its isolated world.
+ReCap is designed to be local-first. The Milestone 3 build makes no network requests, contains no analytics or trackers, and does not send conversation data to any server, paid API, or external AI service.
 
-Future checkpoint data is planned for `chrome.storage.local`, which stays in the browser profile and is not synced to Google. Local extension storage is not encrypted at rest; this limitation will be documented clearly when storage is implemented.
+The content script reads visible user and assistant messages from the current ChatGPT DOM only when the user clicks **Capture Conversation** in the popup. A deterministic checkpoint draft is generated locally and staged in `chrome.storage.local` until the user saves it as a checkpoint, discards it, or clears local data.
+
+Projects, checkpoints, and pending drafts are stored only in `chrome.storage.local` in this Chrome profile and are not synced to Google. Local extension storage is **not encrypted at rest**; anyone with access to this browser profile can read saved data, so avoid capturing secrets. No encryption is claimed.

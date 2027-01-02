@@ -1,65 +1,85 @@
 body {
-  width: 340px;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(123, 97, 255, 0.2), transparent 18rem),
-    var(--color-bg);
+  width: 372px;
+  min-height: 0;
+  background: var(--color-bg);
+}
+
+#root {
+  min-height: 0;
 }
 
 .popup {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 20px;
+  width: 372px;
+  padding: 18px 22px 22px;
+  background: var(--color-bg);
 }
 
-.popup__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.popup__brand {
+  display: block;
 }
 
-.popup__header h1 {
-  font-size: 20px;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+.popup__logo {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.popup__tagline {
-  margin-top: 2px;
-  color: var(--color-muted);
-  font-size: 12px;
+.popup__intro {
+  display: grid;
+  gap: 8px;
 }
 
-.popup__card {
-  padding: 18px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+.popup__intro h1 {
+  color: var(--color-ink);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
-.popup__card h2 {
-  margin: 8px 0 6px;
-  font-size: 16px;
-  letter-spacing: -0.02em;
-}
-
-.popup__card p:last-child {
+.popup__description {
   color: var(--color-muted);
   font-size: 13px;
+  line-height: 1.6;
 }
 
-.popup__footer {
+.popup__actions {
+  display: grid;
+  gap: 10px;
+}
+
+.popup__error {
+  padding: 10px 12px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: var(--radius-md);
+  background: rgba(248, 113, 113, 0.08);
+  color: #fecaca;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.popup__status {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
   color: var(--color-muted);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #2f9e68;
+.popup__status .status-dot {
+  margin-top: 5px;
+}
+
+.popup__status strong {
+  color: var(--color-muted-strong);
+  font-weight: 700;
 }
