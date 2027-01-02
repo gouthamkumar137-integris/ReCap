@@ -1,0 +1,3 @@
+export const CAPTURE_CONVERSATION_MESSAGE = 'RECAP_CAPTURE_CONVERSATION';
+
+export const CHECKPOINTS_HASH = '#/checkpoints';
